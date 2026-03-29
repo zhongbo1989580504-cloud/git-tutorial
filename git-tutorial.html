@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Git 教程 - 版本控制入门指南</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-tertiary: #21262d;
+      --bg-code: #1c2128;
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --text-muted: #6e7681;
+      --accent-orange: #f78166;
+      --accent-green: #3fb950;
+      --accent-blue: #58a6ff;
+      --accent-purple: #a371f7;
+      --accent-yellow: #d29922;
+      --accent-cyan: #39c5cf;
+      --border-color: #30363d;
+      --shadow-glow: rgba(247, 129, 102, 0.15);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', 'Space Grotesk', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* 背景装饰 */
+    .bg-decoration {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bg-decoration::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -20%;
+      width: 800px;
+      height: 800px;
+      background: radial-gradient(circle, rgba(247, 129, 102, 0.08) 0%, transparent 70%);
+      animation: float 20s ease-in-out infinite;
+    }
+
+    .bg-decoration::after {
+      content: '';
+      position: absolute;
+      bottom: -30%;
+      left: -10%;
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(63, 185, 80, 0.06) 0%, transparent 70%);
+      animation: float 25s ease-in-out infinite reverse;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      33% { transform: translate(30px, -30px) rotate(5deg); }
+      66% { transform: translate(-20px, 20px) rotate(-3deg); }
+    }
+
+    /* 网格背景 */
+    .grid-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image:
+        linear-gradient(rgba(48, 54, 61, 0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(48, 54, 61, 0.3) 1px, transparent 1px);
+      background-size: 60px 60px;
+      opacity: 0.3;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 布局 */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 导航栏 */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 72px;
+      background: rgba(13, 17, 23, 0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-color);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+    }
+
+    .navbar .container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 1400px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 1.4rem;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent-orange), var(--accent-yellow));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.3s;
+    }
+
+    .nav-links a:hover {
+      color: var(--accent-orange);
+    }
+
+    /* 侧边导航 */
+    .sidebar {
+      position: fixed;
+      left: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 100;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar-link {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--border-color);
+      border-radius: 50%;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    .sidebar-link:hover,
+    .sidebar-link.active {
+      border-color: var(--accent-orange);
+      background: var(--accent-orange);
+      box-shadow: 0 0 12px var(--shadow-glow);
+    }
+
+    .sidebar-link::after {
+      content: attr(data-title);
+      position: absolute;
+      left: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+
+    .sidebar-link:hover::after {
+      opacity: 1;
+    }
+
+    /* 英雄区 */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 120px 24px 80px;
+    }
+
+    .hero-content {
+      max-width: 900px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 100px;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 32px;
+      animation: fadeInUp 0.8s ease-out;
+    }
+
+    .hero-badge span {
+      color: var(--accent-orange);
+    }
+
+    .hero h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(3rem, 8vw, 5.5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 24px;
+      animation: fadeInUp 0.8s ease-out 0.1s both;
+    }
+
+    .hero h1 .gradient-text {
+      background: linear-gradient(135deg, var(--accent-orange), var(--accent-yellow), var(--accent-green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      font-size: 1.25rem;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin: 0 auto 48px;
+      animation: fadeInUp 0.8s ease-out 0.2s both;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      animation: fadeInUp 0.8s ease-out 0.3s both;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 28px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.3s;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-orange), #e85d3a);
+      color: white;
+      box-shadow: 0 4px 24px rgba(247, 129, 102, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(247, 129, 102, 0.4);
+    }
+
+    .btn-secondary {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-secondary);
+      border-color: var(--accent-orange);
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Git 工作流图 */
+    .workflow-section {
+      padding: 80px 0;
+    }
+
+    .workflow-diagram {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 60px 40px;
+      margin: 40px 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .workflow-diagram::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-orange), transparent);
+    }
+
+    .workflow-title {
+      text-align: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2rem;
+      margin-bottom: 48px;
+    }
+
+    .workflow-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      flex-wrap: wrap;
+    }
+
+    .workflow-box {
+      background: var(--bg-tertiary);
+      border: 2px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px 32px;
+      text-align: center;
+      min-width: 160px;
+      transition: all 0.4s;
+      position: relative;
+    }
+
+    .workflow-box:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent-orange);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .workflow-box.working { border-color: var(--accent-blue); }
+    .workflow-box.staging { border-color: var(--accent-yellow); }
+    .workflow-box.local { border-color: var(--accent-green); }
+    .workflow-box.remote { border-color: var(--accent-purple); }
+
+    .workflow-box-icon {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+    }
+
+    .workflow-box-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .workflow-box-desc {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .workflow-arrow {
+      font-size: 2rem;
+      color: var(--text-muted);
+      padding: 0 12px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    /* 命令卡片 */
+    .section {
+      padding: 80px 0;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    .section-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--accent-orange);
+      background: rgba(247, 129, 102, 0.1);
+      padding: 6px 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .section-desc {
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .command-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 24px;
+    }
+
+    .command-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 28px;
+      transition: all 0.4s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .command-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-orange), var(--accent-green));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .command-card:hover {
+      border-color: rgba(247, 129, 102, 0.3);
+      transform: translateY(-4px);
+    }
+
+    .command-card:hover::before {
+      opacity: 1;
+    }
+
+    .command-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .command-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--bg-tertiary);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+    }
+
+    .command-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--accent-orange);
+    }
+
+    .command-desc {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+    }
+
+    .code-block {
+      background: var(--bg-code);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .code-block::before {
+      content: '';
+      position: absolute;
+      top: 8px;
+      left: 12px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f85149;
+      box-shadow: 16px 0 0 #f0b000, 32px 0 0 #3fb950;
+    }
+
+    .code-block code {
+      display: block;
+      padding-top: 24px;
+    }
+
+    .code-block .comment { color: var(--text-muted); }
+    .code-block .flag { color: var(--accent-cyan); }
+    .code-block .string { color: var(--accent-green); }
+    .code-block .keyword { color: var(--accent-purple); }
+
+    /* 速查表 */
+    .cheatsheet {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 48px;
+      margin: 40px 0;
+    }
+
+    .cheatsheet h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.5rem;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .cheatsheet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .cheatsheet-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--bg-tertiary);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+
+    .cheatsheet-cmd {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent-orange);
+    }
+
+    .cheatsheet-desc {
+      color: var(--text-secondary);
+    }
+
+    /* 动画 */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 页脚 */
+    .footer {
+      text-align: center;
+      padding: 60px 24px;
+      border-top: 1px solid var(--border-color);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .footer a {
+      color: var(--accent-orange);
+      text-decoration: none;
+    }
+
+    /* 响应式 */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .nav-links { display: none; }
+      .workflow-arrow { display: none; }
+      .workflow-box { margin: 8px 0; }
+      .command-grid { grid-template-columns: 1fr; }
+    }
+
+    /* 滚动条 */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--bg-tertiary);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-color);
+    }
+
+    /* 提示框 */
+    .tip-box {
+      background: rgba(63, 185, 80, 0.1);
+      border: 1px solid rgba(63, 185, 80, 0.3);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-top: 16px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .tip-box .tip-icon {
+      color: var(--accent-green);
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .tip-box .tip-text {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-decoration"></div>
+  <div class="grid-bg"></div>
+
+  <!-- 导航栏 -->
+  <nav class="navbar">
+    <div class="container">
+      <a href="#" class="logo">
+        <div class="logo-icon">G</div>
+        <span>Git Tutorial</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#workflow">工作流</a></li>
+        <li><a href="#basics">基础命令</a></li>
+        <li><a href="#branching">分支操作</a></li>
+        <li><a href="#cheatsheet">速查表</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- 侧边导航 -->
+  <div class="sidebar">
+    <nav class="sidebar-nav">
+      <a href="#hero" class="sidebar-link active" data-title="顶部"></a>
+      <a href="#workflow" class="sidebar-link" data-title="工作流"></a>
+      <a href="#basics" class="sidebar-link" data-title="基础命令"></a>
+      <a href="#branching" class="sidebar-link" data-title="分支操作"></a>
+      <a href="#cheatsheet" class="sidebar-link" data-title="速查表"></a>
+    </nav>
+  </div>
+
+  <!-- 英雄区 -->
+  <section class="hero" id="hero">
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span>///</span> 程序员必备技能
+      </div>
+      <h1>掌握 <span class="gradient-text">Git</span> 版本控制</h1>
+      <p>从入门到精通，系统学习 Git 的核心概念与常用命令，让代码管理变得简单高效。</p>
+      <div class="hero-cta">
+        <a href="#workflow" class="btn btn-primary">
+          <span>开始学习</span>
+        </a>
+        <a href="#cheatsheet" class="btn btn-secondary">
+          <span>快速参考</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 工作流图 -->
+  <section class="workflow-section section" id="workflow">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-tag">Workflow</span>
+        <h2 class="section-title">Git 工作流程</h2>
+        <p class="section-desc">理解 Git 的核心概念：工作区、暂存区、本地仓库与远程仓库</p>
+      </div>
+
+      <div class="workflow-diagram fade-in">
+        <h3 class="workflow-title">文件在 Git 中的流转过程</h3>
+        <div class="workflow-container">
+          <div class="workflow-box working">
+            <div class="workflow-box-icon">📁</div>
+            <div class="workflow-box-title">Working Dir</div>
+            <div class="workflow-box-desc">工作目录</div>
+          </div>
+          <div class="workflow-arrow">→</div>
+          <div class="workflow-box staging">
+            <div class="workflow-box-icon">📦</div>
+            <div class="workflow-box-title">Staging Area</div>
+            <div class="workflow-box-desc">暂存区</div>
+          </div>
+          <div class="workflow-arrow">→</div>
+          <div class="workflow-box local">
+            <div class="workflow-box-icon">💾</div>
+            <div class="workflow-box-title">Local Repo</div>
+            <div class="workflow-box-desc">本地仓库</div>
+          </div>
+          <div class="workflow-arrow">↔</div>
+          <div class="workflow-box remote">
+            <div class="workflow-box-icon">☁️</div>
+            <div class="workflow-box-title">Remote Repo</div>
+            <div class="workflow-box-desc">远程仓库</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="command-grid fade-in">
+        <div class="command-card">
+          <div class="command-header">
+            <div class="command-icon">📂</div>
+            <div class="command-name">git init</div>
+          </div>
+          <p class="command-desc">初始化一个新的 Git 仓库，在当前目录创建 .git 文件夹</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 在当前目录初始化</span><br>
+              git init<br><br>
+              <span class="comment"># 在指定目录初始化</span><br>
+              git init <span class="flag">my-project</span>
+            </code>
+          </div>
+        </div>
+
+        <div class="command-card">
+          <div class="command-header">
+            <div class="command-icon">📥</div>
+            <div class="command-name">git clone</div>
+          </div>
+          <p class="command-desc">从远程仓库克隆一个完整的副本到本地</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 克隆整个仓库</span><br>
+              git clone https://github.com/user/repo.git<br><br>
+              <span class="comment"># 克隆到指定文件夹</span><br>
+              git clone <span class="flag">--</span>url https://github.com/user/repo.git <span class="string">my-folder</span>
+            </code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 基础命令 -->
+  <section class="section" id="basics">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-tag">Commands</span>
+        <h2 class="section-title">基础命令</h2>
+        <p class="section-desc">日常开发中最常用的 Git 命令</p>
+      </div>
+
+      <div class="command-grid">
+        <!-- git status -->
+        <div class="command-card fade-in">
+          <div class="command-header">
+            <div class="command-icon">📊</div>
+            <div class="command-name">git status</div>
+          </div>
+          <p class="command-desc">查看当前仓库状态，显示已修改、已暂存和未跟踪的文件</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 查看详细状态</span><br>
+              git status<br><br>
+              <span class="comment"># 简洁模式</span><br>
+              git status <span class="flag">-s</span>
+            </code>
+          </div>
+          <div class="tip-box">
+            <span class="tip-icon">💡</span>
+            <span class="tip-text">状态符号：M = 已修改，A = 已暂存，?? = 未跟踪</span>
+          </div>
+        </div>
+
+        <!-- git add -->
+        <div class="command-card fade-in">
+          <div class="command-header">
+            <div class="command-icon">➕</div>
+            <div class="command-name">git add</div>
+          </div>
+          <p class="command-desc">将文件添加到暂存区，准备提交到仓库</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 添加单个文件</span><br>
+              git add index.html<br><br>
+              <span class="comment"># 添加所有文件</span><br>
+              git add .<br><br>
+              <span class="comment"># 添加所有修改的文件</span><br>
+              git add <span class="flag">-A</span>
+            </code>
+          </div>
+        </div>
+
+        <!-- git commit -->
+        <div class="command-card fade-in">
+          <div class="command-header">
+            <div class="command-icon">✅</div>
+            <div class="command-name">git commit</div>
+          </div>
+          <p class="command-desc">将暂存区的文件提交到本地仓库，创建新的提交记录</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 提交并添加描述</span><br>
+              git commit <span class="flag">-m</span> <span class="string">"Add new feature"</span><br><br>
+              <span class="comment"># 提交所有已跟踪文件的修改</span><br>
+              git commit <span class="flag">-am</span> <span class="string">"Update readme"</span><br><br>
+              <span class="comment"># 修改最后一次提交</span><br>
+              git commit <span class="flag">--amend</span>
+            </code>
+          </div>
+        </div>
+
+        <!-- git log -->
+        <div class="command-card fade-in">
+          <div class="command-header">
+            <div class="command-icon">📜</div>
+            <div class="command-name">git log</div>
+          </div>
+          <p class="command-desc">查看提交历史记录</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 查看完整日志</span><br>
+              git log<br><br>
+              <span class="comment"># 简洁模式，每行一条</span><br>
+              git log <span class="flag">--oneline</span><br><br>
+              <span class="comment"># 显示最近3条</span><br>
+              git log <span class="flag">-n</span> 3
+            </code>
+          </div>
+        </div>
+
+        <!-- git push -->
+        <div class="command-card fade-in">
+          <div class="command-header">
+            <div class="command-icon">⬆️</div>
+            <div class="command-name">git push</div>
+          </div>
+          <p class="command-desc">将本地仓库的提交推送到远程仓库</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 推送到默认分支</span><br>
+              git push<br><br>
+              <span class="comment"># 推送到指定分支</span><br>
+              git push origin main<br><br>
+              <span class="comment"># 推送并设置上游</span><br>
+              git push <span class="flag">-u</span> origin feature-branch
+            </code>
+          </div>
+        </div>
+
+        <!-- git pull -->
+        <div class="command-card fade-in">
+          <div class="command-header">
+            <div class="command-icon">⬇️</div>
+            <div class="command-name">git pull</div>
+          </div>
+          <p class="command-desc">从远程仓库拉取最新代码并合并到本地</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 拉取并合并</span><br>
+              git pull<br><br>
+              <span class="comment"># 变基替代合并</span><br>
+              git pull <span class="flag">--rebase</span><br><br>
+              <span class="comment"># 拉取指定分支</span><br>
+              git pull origin develop
+            </code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 分支操作 -->
+  <section class="section" id="branching">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-tag">Branching</span>
+        <h2 class="section-title">分支操作</h2>
+        <p class="section-desc">使用分支进行并行开发，保持代码主线整洁</p>
+      </div>
+
+      <div class="command-grid">
+        <div class="command-card fade-in">
+          <div class="command-header">
+            <div class="command-icon">🌿</div>
+            <div class="command-name">git branch</div>
+          </div>
+          <p class="command-desc">创建、列出、删除和重命名分支</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 列出所有分支</span><br>
+              git branch<br><br>
+              <span class="comment"># 创建新分支</span><br>
+              git branch feature-login<br><br>
+              <span class="comment"># 删除分支</span><br>
+              git branch <span class="flag">-d</span> old-branch
+            </code>
+          </div>
+        </div>
+
+        <div class="command-card fade-in">
+          <div class="command-header">
+            <div class="command-icon">🔀</div>
+            <div class="command-name">git checkout</div>
+          </div>
+          <p class="command-desc">切换分支或恢复工作目录文件</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 切换到已有分支</span><br>
+              git checkout develop<br><br>
+              <span class="comment"># 创建并切换到新分支</span><br>
+              git checkout <span class="flag">-b</span> feature-new<br><br>
+              <span class="comment"># 丢弃文件修改</span><br>
+              git checkout <span class="flag">--</span> file.txt
+            </code>
+          </div>
+        </div>
+
+        <div class="command-card fade-in">
+          <div class="command-header">
+            <div class="command-icon">🔄</div>
+            <div class="command-name">git switch</div>
+          </div>
+          <p class="command-desc">现代的分支切换命令（Git 2.23+），语义更清晰</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 切换到已有分支</span><br>
+              git switch develop<br><br>
+              <span class="comment"># 创建并切换</span><br>
+              git switch <span class="flag">-c</span> feature-new<br><br>
+              <span class="comment"># 切换到上一个分支</span><br>
+              git switch -
+            </code>
+          </div>
+        </div>
+
+        <div class="command-card fade-in">
+          <div class="command-header">
+            <div class="command-icon">🤝</div>
+            <div class="command-name">git merge</div>
+          </div>
+          <p class="command-desc">将一个分支的更改合并到当前分支</p>
+          <div class="code-block">
+            <code>
+              <span class="comment"># 普通合并</span><br>
+              git merge feature-login<br><br>
+              <span class="comment"># 压缩合并</span><br>
+              git merge <span class="flag">--squash</span> feature<br><br>
+              <span class="comment"># 取消合并</span><br>
+              git merge <span class="flag">--abort</span>
+            </code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 速查表 -->
+  <section class="section" id="cheatsheet">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-tag">Quick Reference</span>
+        <h2 class="section-title">命令速查表</h2>
+        <p class="section-desc">收藏起来，随时查阅</p>
+      </div>
+
+      <div class="cheatsheet fade-in">
+        <h3>📋 日常使用</h3>
+        <div class="cheatsheet-grid">
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git status</span>
+            <span class="cheatsheet-desc">查看状态</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git add .</span>
+            <span class="cheatsheet-desc">暂存全部</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git commit -m "msg"</span>
+            <span class="cheatsheet-desc">提交</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git push</span>
+            <span class="cheatsheet-desc">推送到远程</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git pull</span>
+            <span class="cheatsheet-desc">拉取远程</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git log --oneline</span>
+            <span class="cheatsheet-desc">查看历史</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cheatsheet fade-in">
+        <h3>🌿 分支操作</h3>
+        <div class="cheatsheet-grid">
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git branch</span>
+            <span class="cheatsheet-desc">列出分支</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git branch -b name</span>
+            <span class="cheatsheet-desc">创建并切换</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git checkout name</span>
+            <span class="cheatsheet-desc">切换分支</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git merge name</span>
+            <span class="cheatsheet-desc">合并分支</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git branch -d name</span>
+            <span class="cheatsheet-desc">删除分支</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git switch name</span>
+            <span class="cheatsheet-desc">切换分支(新)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cheatsheet fade-in">
+        <h3>🛠️ 撤销与修改</h3>
+        <div class="cheatsheet-grid">
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git checkout -- file</span>
+            <span class="cheatsheet-desc">丢弃修改</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git reset HEAD file</span>
+            <span class="cheatsheet-desc">取消暂存</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git commit --amend</span>
+            <span class="cheatsheet-desc">修改提交</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git revert HEAD</span>
+            <span class="cheatsheet-desc">撤销提交</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git stash</span>
+            <span class="cheatsheet-desc">暂存修改</span>
+          </div>
+          <div class="cheatsheet-item">
+            <span class="cheatsheet-cmd">git stash pop</span>
+            <span class="cheatsheet-desc">恢复暂存</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <p>Git Tutorial · 让版本控制变得简单</p>
+    <p style="margin-top: 8px; font-size: 0.8rem;">使用 Git 让你的代码管理更加高效和安全</p>
+  </footer>
+
+  <script>
+    // 滚动动画
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -50px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, observerOptions);
+
+    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+    // 侧边栏高亮
+    const sections = document.querySelectorAll('section[id]');
+    const sidebarLinks = document.querySelectorAll('.sidebar-link');
+
+    window.addEventListener('scroll', () => {
+      let current = '';
+      sections.forEach(section => {
+        const sectionTop = section.offsetTop;
+        if (scrollY >= sectionTop - 200) {
+          current = section.getAttribute('id');
+        }
+      });
+
+      sidebarLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === `#${current}`) {
+          link.classList.add('active');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
